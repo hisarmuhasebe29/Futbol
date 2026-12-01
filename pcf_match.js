@@ -123,7 +123,7 @@ function goalScored(M, team){
   evt(M, { k:'goal', team, name:sc ? sc.name : '?', og:!!og, as, min:Math.max(0, Math.floor((M.dur - M.clock) / 60)) });
 }
 /* ---------- vuruş ---------- */
-function doKick(M, p, R){
+function doKick(M, p, R){ p.drib = false; p.sprDrib = false;
   const B = M.B, pw = clamp(R.power, 0, 1), f = fwd(R.yaw);
   let speed, vy;
   if (R.kind === 'lob'){ const D = clamp(R.dist || 20, 6, 55), T = .7 + D / 24, k = .907; speed = D * k / (1 - Math.exp(-k * T)); vy = 9.8 * T / 2 * 1.08; }   /* havada sürtünmeyi hesaba katar */
@@ -138,6 +138,11 @@ function doKick(M, p, R){
   else { p.st.pa++; B.pass = { by:p, team:p.team, t:M.t, to:R.to != null ? R.to : -1 }; B.shot = null; }
   evt(M, { k:'kick', pw });
 }
+/* ayakta müdahale (oyuncu tuşu ve botlar) */
+function standTackle(M, p){ const B = M.B, c = B.last; p.kick = .3;
+  if (c && c.team !== p.team && !c.gk && !B.holder && p.stun <= 0 && vlen(B.x - p.x, B.z - p.z) < 1.7 && B.y < .7 && M.t - B.lastT < 1.2){
+    if (Math.random() < (c.burstT > 0 ? .28 : .6)){ const f = fwd(p.yaw); c.drib = false; B.vx = f[0] * 3.2 + p.vx * .4; B.vz = f[1] * 3.2 + p.vz * .4; touch(M, p); p.touchCd = .25; c.stun = .45; evt(M, { k:'tackle', x:p.x, z:p.z }); SFX.tackleHit && SFX.tackleHit(); return true; }
+    p.stun = .3; } SFX.whiff && p.human && SFX.whiff(); return false; }
 function touch(M, p){ const B = M.B;
   if (B.last !== p){ if (B.pass && M.t - B.pass.t < 7 && B.pass.by !== p){ if (B.pass.team === p.team) B.pass.by.st.pc++; else if (!p.gk) p.st.int = (p.st.int || 0) + 1; } B.pass = null;
     if (B.last && B.last.team !== p.team && M.t - B.lastT < .7 && M.t - (B.ctrlT || 0) > .6 && !(M.t - (p.tkAt || -9) < 2.5) && !p.gk){ p.st.tk++; p.tkAt = M.t; }
@@ -189,7 +194,7 @@ function playerStep(M, p, dt){
     else if (!p.human && p.hold > 0){ p.hold -= dt; } return; }
   if (B.holder) return;
   const f = fwd(p.yaw), fx = p.x + f[0] * .32, fz = p.z + f[1] * .32, dx = B.x - fx, dz = B.z - fz, d = vlen(dx, dz);
-  if (p.kickReq && d < REACH && B.y < 1.0 && M.state !== 'goal'){ doKick(M, p, p.kickReq); return; }
+  if (p.kickReq && (d < REACH || (p.drib && d < 2.4)) && B.y < 1.0 && M.state !== 'goal'){ p.drib = false; doKick(M, p, p.kickReq); return; }
   if (gkBall(M, p, dt)) return;
   /* kafa vuruşu */
   const head = 1.72 + p.y, hd2 = Math.hypot(B.x - p.x, B.z - p.z);
@@ -198,13 +203,32 @@ function playerStep(M, p, dt){
     B.vx = af[0] * bs; B.vz = af[1] * bs; B.vy = (p.human ? clamp(p.aimPitch || 0, -.4, .5) : -.1) * 6 + (B.y < head ? 1.5 : -1.5); touch(M, p); p.touchCd = .35; evt(M, { k:'head' });
     if (M.P && attDir(p.team) * B.vx > 4 && Math.abs(p.x - attDir(p.team) * GL) < 20){ p.st.sh++; B.shot = { by:p, team:p.team, t:M.t }; B.lastShot = B.shot; }
     return; }
-  if (d < .58 && B.y < .65 && p.touchCd <= 0 && p.slideT <= 0 && p.stun <= 0){
-    const rvx = B.vx - p.vx, rvz = B.vz - p.vz, rel = vlen(rvx, rvz);
-    if (rel > 15 && !p.gk){ const nl = d || 1; B.vx = -dx / nl * rel * .35 + p.vx; B.vz = -dz / nl * rel * .35 + p.vz; B.vy = Math.abs(B.vy) * .3 + .5; p.touchCd = .25; touch(M, p); return; }
-    const moving = p.sp > 1.2;
-    if (moving){ const push = p.sp * (p.inp.sp ? 1.32 : 1.2) + .8; B.vx = f[0] * push; B.vz = f[1] * push; B.vy = 0; p.touchCd = p.inp.sp ? .3 : .21; }
-    else { B.vx = B.vx * .15 + p.vx; B.vz = B.vz * .15 + p.vz; p.touchCd = .12; }
-    touch(M, p); SFX.touch && p.sp > 5 && 0;
+  /* göğüs / uyluk ile indirme: bel hizasında gelen top */
+  if (!p.gk && !p.drib && B.y > .62 && B.y < 1.25 + p.y && hd2 < .75 && p.touchCd <= 0 && p.slideT <= 0 && p.stun <= 0 && B.vy < 3){
+    const rel = vlen(B.vx - p.vx, B.vz - p.vz);
+    if (rel > 20 && Math.random() < .5){ B.vx = -B.vx * .3 + p.vx; B.vz = -B.vz * .3 + p.vz; B.vy = 2; p.touchCd = .3; touch(M, p); return; }   /* çok sert: sekti */
+    B.vx = p.vx * .9 + f[0] * .7; B.vz = p.vz * .9 + f[1] * .7; B.vy = -1.2; p.touchCd = .12; touch(M, p); evt(M, { k:'chest', x:p.x, z:p.z }); return; }
+  /* YARI YAPIŞKAN TOP SÜRME
+     normal koşu: top ayağının dibinde (0,55–0,8 m) · sprint: 1,5–1,9 m öne açılır, rakip araya girebilir */
+  const ctrlR = p.inp.sp && p.sp > SPD_RUN * .9 ? .7 : .95;
+  if (!p.drib && d < ctrlR && B.y < .7 && p.touchCd <= 0 && p.slideT <= 0 && p.stun <= 0){
+    const rvx = B.vx - p.vx, rvz = B.vz - p.vz, rel = vlen(rvx, rvz), o = B.last;
+    /* rakip topu yakından sürüyorsa kendiliğinden alınmaz (MÜDAHALE / KAYARAK gerekir); sprintte top açıksa alınabilir */
+    const guarded = o && o !== p && o.team !== p.team && o.drib && !o.sprDrib && M.t - B.lastT < .3;
+    if (!(guarded && Math.random() > .04)){
+      if (rel > 15 && !p.gk && Math.random() < clamp((rel - 15) / 16, 0, .65)){ const nl = d || 1; B.vx = -dx / nl * rel * .35 + p.vx; B.vz = -dz / nl * rel * .35 + p.vz; B.vy = Math.abs(B.vy) * .3 + .5; p.touchCd = .25; touch(M, p); return; }  /* sert top: kontrol kaçtı */
+      if (o && o.drib && o !== p){ o.drib = false; if (o.team !== p.team) o.stun = Math.max(o.stun, .15); }
+      p.drib = true; touch(M, p); p.touchCd = .1; } else p.touchCd = .3;
+  }
+  if (p.drib){
+    const far = vlen(B.x - p.x, B.z - p.z);
+    if (B.last !== p || B.holder || B.y > .95 || p.stun > 0 || p.slideT > 0 || far > 2.6 || M.state === 'goal'){ p.drib = false; p.sprDrib = false; }
+    else {
+      const spr = !!(p.inp.sp && p.sp > SPD_RUN * .9); p.sprDrib = spr;
+      const lead = spr ? 1.5 + .4 * Math.sin(p.animT * 5) : .62 + Math.min(.28, p.sp * .045), k = spr ? 5 : 15, lat = spr ? 0 : (p.prof && p.prof.foot === 'Sol' ? -.2 : .2);   /* güçlü ayağın önünde */
+      const tx = p.x + f[0] * lead + Math.sin(p.yaw) * lat, tz = p.z + f[1] * lead + Math.cos(p.yaw) * lat;
+      B.vx = p.vx + (tx - B.x) * k; B.vz = p.vz + (tz - B.z) * k; if (B.y < .3){ B.vy = 0; B.y = BR; } B.lastT = M.t; B.spin = 0;
+    }
   }
   if (B.last === p && d < 1.4) p.st.pos += dt;
 }
@@ -274,6 +298,7 @@ function botThink(M, p, dt){
       inp.mx = (tx - p.x) / dl; inp.mz = (tz - p.z) / dl; inp.sp = dl > 6 ? 1 : 0;
       const car = B.last && B.last.team !== p.team && M.t - B.lastT < .5 ? B.last : null;
       if (car && vlen(car.x - p.x, car.z - p.z) < 1.7 && p.slideCd <= 0 && Math.random() < D.tackle * dt * 2.2){ p.slideT = .55; p.slideCd = 2.5; p.slideDir = yawTo(B.x - p.x, B.z - p.z); }
+      else if (car && car.drib && vlen(B.x - p.x, B.z - p.z) < 1.4 && !(p.tkCd > M.t) && Math.random() < D.tackle * dt * 4){ p.tkCd = M.t + 1.1; p.yaw = yawTo(B.x - p.x, B.z - p.z); standTackle(M, p); }
     }
     return;
   }

@@ -111,11 +111,7 @@ function applyInput(M, p, I){
   for (const e of I.ev || []){
     if (e.k === 'kick') p.kickReq = { kind:e.kind, power:e.power, yaw:e.yaw, pitch:e.pitch, curl:e.curl, to:e.to, dist:e.dist, t:M.t };
     else if (e.k === 'burst'){ if (!(p.burstCd > 0) && p.stun <= 0){ p.burstT = .35; p.burstCd = 2.4; SFX.dash && SFX.dash(); } }
-    else if (e.k === 'tackle'){ const B = M.B, c = B.last; p.kick = .3;   /* ayakta müdahale */
-      if (c && c.team !== p.team && !c.gk && !B.holder && p.stun <= 0 && vlen(B.x - p.x, B.z - p.z) < 1.7 && B.y < .7 && M.t - B.lastT < 1.2){
-        if (Math.random() < (c.burstT > 0 ? .28 : .6)){ const f = fwd(p.yaw); B.vx = f[0] * 3.2 + p.vx * .4; B.vz = f[1] * 3.2 + p.vz * .4; touch(M, p); p.touchCd = .25; c.stun = .45; evt(M, { k:'tackle', x:p.x, z:p.z }); SFX.tackleHit && SFX.tackleHit(); }
-        else { p.stun = .3; SFX.whiff && SFX.whiff(); } }
-      else SFX.whiff && SFX.whiff(); }
+    else if (e.k === 'tackle') standTackle(M, p);
     else if (e.k === 'jump'){ if (p.y <= 0 && p.slideT <= 0 && p.stun <= 0){ p.vy = 4.3; p.y = .01; p.jumpT = .5; SFX.jump && SFX.jump(); } }
     else if (e.k === 'dive'){ if (p.gk && !p.dive && p.y <= 0 && M.B.holder !== p){ p.dive = { t:0, dur:.55, dz:clamp(e.dz, -1, 1), dx:e.dx || 0, h:.5 }; SFX.dive(); } }
     else if (e.k === 'slide'){ if (p.slideCd <= 0 && p.stun <= 0 && !p.gk && M.B.holder !== p){ p.slideT = .55; p.slideCd = 2.2; p.slideDir = e.yaw; SFX.slide && SFX.slide(); } }
@@ -189,7 +185,8 @@ function drawMatch(c, S){
     M.fov = 68; M.camPos.set(me.x + f[0] * .14, hy, me.z + f[1] * .14); M.camLook.set(me.x + f[0] * 10 * cp, hy + Math.sin(cam.pitch) * 10 - 1.1, me.z + f[1] * 10 * cp); }
   else { const f = fwd(cam.yaw); let d = 4.6, h = 2.3 - cam.pitch * 1.1; const cx = me.x - f[0] * d;
     if (Math.abs(cx) > GL - .6 && Math.abs(me.z - f[1] * d) < GW + 2.5){ d = 3.3; h = 1.6; } /* kale içinde: üst direğin altından bak */
-    M.fov = 56; camTo(M, me.x - f[0] * d, Math.max(.8, h), me.z - f[1] * d, me.x + f[0] * 6, .9 + cam.pitch * 7, me.z + f[1] * 6, M.camInit ? .22 : 1); M.camInit = 1; }
+    const sx = Math.sin(cam.yaw) * .62, sz = Math.cos(cam.yaw) * .62, hh = h > 3 ? h : h + .3;   /* omuz üstü: top ayağının önünde görünsün */
+    M.fov = 56; camTo(M, me.x - f[0] * d + sx, Math.max(.8, hh), me.z - f[1] * d + sz, me.x + f[0] * 6 + sx * .4, .9 + cam.pitch * 7, me.z + f[1] * 6 + sz * .4, M.camInit ? .22 : 1); M.camInit = 1; }
   M.focus.x = cam.mode === 'tv' || !me ? B.x : me.x; M.focus.z = cam.mode === 'tv' || !me ? B.z : me.z;
   M.board = [KITS[0].code, KITS[1].code, M.score[0], M.score[1], Math.floor((M.dur - M.clock) / 60), Math.floor((M.dur - M.clock) % 60), 1];
   M.screen = [String(M.score[0]), '-', String(M.score[1]), fmtClock(M.clock)];

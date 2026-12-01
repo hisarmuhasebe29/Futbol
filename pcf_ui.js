@@ -24,13 +24,64 @@ function drawStadBg(c, dt, spin){
 /* ---------- açılış ---------- */
 function Splash(){
   const S = { t:0 }; showControls(null);
-  S.update = dt => { S.t += dt; if (tap && S.t > .4){ audioInit(); fs(); SFX.whistle(); cur = prof().name ? Menu() : Welcome(); } };
+  S.update = dt => { S.t += dt; if (tap && S.t > .4){ audioInit(); fs(); try { unlockSpeech(); } catch(e){} cur = AracIntro(); } };
   S.draw = c => { const g = c.createRadialGradient(480, 250, 40, 480, 270, 560); g.addColorStop(0, '#1c3a8a'); g.addColorStop(1, '#050a1a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     const k = Math.min(1, S.t * 1.6); c.globalAlpha = k; drawLogo(c, 480, 230, 300 * (.85 + .15 * k)); c.globalAlpha = 1;
     if (S.t > .8) txt(c, '▶  Başlamak için dokun', 480, 470, 26, 'rgba(255,255,255,' + (.55 + .45 * Math.sin(S.t * 4)) + ')', 'center', 'bold');
     txt(c, VERSION, W - 14, H - 12, 12, 'rgba(255,255,255,.5)', 'right'); };
   return S;
 }
+/* ---------- ARAÇ girişi (Son Şampiyon'dan, patlama sesiyle) ---------- */
+let LOGO = null;
+function AracIntro(){
+  const I = { t:0, sparks:[], rings:[] };
+  if (!LOGO){ const o = document.createElement('canvas'); o.width = 760; o.height = 240; const c = o.getContext('2d'); c.font = 'italic 900 170px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; LOGO = { o, c }; }
+  swoosh(.8, .45, 0, 200, 6000); swoosh(.6, .35, .3, 300, 5000);
+  [0, 1, 2, 3].forEach(i => { tone(160 + i * 30, .3, 'square', .08, -60, .86 + i * .16); noise(.1, .35, .86 + i * .16, 0, 1600); });
+  [110, 165, 220, 277, 330].forEach((f, i) => tone(f, 2.8, i % 2 ? 'sawtooth' : 'triangle', .05, 0, 1.6));
+  swoosh(1.0, .25, 1.65, 500, 8000);
+  const letters = ['A', 'R', 'A', 'Ç'];
+  I.update = dt => {
+    I.t += dt;
+    if (I.t > .78 && !I.boom){ I.boom = true; boom(0, 1.25); shake = 18; vib([100, 40, 160]); for (let i = 0; i < 110; i++) I.sparks.push({ x:480, y:250, vx:rand(-900, 900), vy:rand(-650, 350), l:rand(.4, 1.4), c:pick(['#ffd34d', '#ff8c1a', '#ffffff']) }); I.rings.push(0); }
+    for (const s of I.sparks){ s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 500 * dt; s.l -= dt; } I.sparks = I.sparks.filter(s => s.l > 0);
+    I.rings = I.rings.map(r => r + dt).filter(r => r < .8);
+    shake *= Math.pow(.01, dt);
+    if (I.t > 4.9 || (tap && I.t > .4)) cur = prof().name ? Menu() : Welcome();
+  };
+  I.draw = c => {
+    c.save(); c.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+    c.fillStyle = '#000000'; c.fillRect(-20, -20, W + 40, H + 40);
+    const t = I.t;
+    if (t < 1.2){ for (let i = 0; i < 10; i++){ const k = clamp(t / .78, 0, 1), y = 250 + (i - 4.5) * 20 * (1 - k), a = 1 - Math.max(0, (t - .78) / .4);
+        c.strokeStyle = 'rgba(242,194,48,' + (a * .9) + ')'; c.lineWidth = 3 - Math.abs(i - 4.5) * .45;
+        c.beginPath(); c.moveTo(-200 + k * 680 - 300 * (i % 2), y); c.lineTo(-200 + k * 680, y); c.stroke();
+        c.beginPath(); c.moveTo(1160 - k * 680 + 300 * (i % 2), y); c.lineTo(1160 - k * 680, y); c.stroke(); } }
+    if (t > .74 && t < 1.15){ const a = 1 - (t - .74) / .41; c.fillStyle = 'rgba(255,240,200,' + a + ')'; c.beginPath(); c.arc(480, 250, 40 + (t - .74) * 1600, 0, 7); c.fill(); }
+    for (const r of I.rings){ c.strokeStyle = 'rgba(255,200,80,' + (1 - r / .8) + ')'; c.lineWidth = 6; c.beginPath(); c.arc(480, 250, 60 + r * 700, 0, 7); c.stroke(); }
+    for (const s of I.sparks){ c.fillStyle = s.c; c.globalAlpha = Math.min(1, s.l); c.fillRect(s.x, s.y, 3, 3); } c.globalAlpha = 1;
+    if (t > .78){
+      const lc = LOGO.c; lc.clearRect(0, 0, 760, 240);
+      const g = lc.createLinearGradient(0, 40, 0, 200); g.addColorStop(0, '#fff6c8'); g.addColorStop(.5, '#f2c230'); g.addColorStop(1, '#a87400');
+      const xs = [190, 330, 470, 600];
+      letters.forEach((L, i) => { const lt = t - .82 - i * .16; if (lt < 0) return;
+        const k = Math.min(1, lt / .32), sc = k < 1 ? 2.4 - 1.55 * k + Math.sin(k * Math.PI) * .25 : 1;
+        lc.save(); lc.translate(xs[i], 125); lc.scale(sc, sc); lc.globalAlpha = Math.min(1, k * 1.5);
+        lc.lineWidth = 8; lc.strokeStyle = '#3a2800'; lc.strokeText(L, 0, 0); lc.fillStyle = g; lc.fillText(L, 0, 0); lc.restore(); });
+      if (t > 1.6 && t < 2.6){ const k = (t - 1.6) / 1.0; lc.save(); lc.globalCompositeOperation = 'source-atop';
+        const sx = -200 + k * 1160; const sg = lc.createLinearGradient(sx - 80, 0, sx + 80, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.95)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+        lc.fillStyle = sg; lc.transform(1, 0, -.35, 1, 0, 0); lc.fillRect(sx - 80, 0, 160, 240); lc.restore(); }
+      c.drawImage(LOGO.o, 480 - 380, 250 - 125);
+      if (t > 1.85){ const a = Math.min(1, (t - 1.85) / .6);
+        c.globalAlpha = a; c.fillStyle = '#f2c230'; c.fillRect(250, 372, 140 * a, 2); c.fillRect(710 - 140 * a, 372, 140 * a, 2);
+        txt(c, 'O Y U N   S T Ü D Y O S U', 480, 380, 22, '#ffffff', 'center'); c.globalAlpha = 1; }
+    }
+    c.restore();
+    if (t > 4.1){ c.fillStyle = 'rgba(0,0,0,' + Math.min(1, (t - 4.1) / .7) + ')'; c.fillRect(0, 0, W, H); }
+  };
+  return I;
+}
+
 /* ilk açılış: isim */
 function Welcome(){
   const S = { t:0 }, bName = B_(330, 300, 300, 58), bGo = B_(330, 380, 300, 58);
