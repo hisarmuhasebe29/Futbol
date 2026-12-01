@@ -387,11 +387,8 @@ function bgBright(c, t, w = W, h = H){
   const haze = c.createRadialGradient(w * .5, h * .55, h * .2, w * .5, h * .55, w * .75); haze.addColorStop(0, 'rgba(255,255,255,0)'); haze.addColorStop(1, 'rgba(255,255,255,.75)'); c.fillStyle = haze; c.fillRect(0, 0, w, h);
 }
 /* ARAÇ rozeti (kendi tasarımımız) */
-function aracBadge(c, x, y, r){
-  c.save(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.lineWidth = r * .12; c.strokeStyle = '#14306b'; c.stroke();
-  c.lineWidth = r * .04; c.strokeStyle = '#f2c230'; c.beginPath(); c.arc(x, y, r * .8, 0, 7); c.stroke();
-  c.font = 'italic 900 ' + Math.round(r * .62) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#14306b'; c.fillText('ARAÇ', x, y + r * .04);
-  c.restore();
+function aracBadge(c, x, y, r){ if (typeof drawLogo === 'function'){ drawLogo(c, x, y + r * .05, r * 2.3); return; }
+  c.save(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore();
 }
 /* sarı pencere ışığı: yıldız şeklinde */
 function starRect(c, x, y, w, h, glow){ const r = Math.min(w, h) * .62 + 1, cx = x + w / 2, cy = y + h / 2;

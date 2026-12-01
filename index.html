@@ -68,12 +68,12 @@
 <div id="rotate"><span><svg viewBox="-1 -1 26 26" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M17 12h.01M8 3a9 9 0 0 1 10 1M18 1v3h-3"/></svg></span>Telefonu yan çevirin</div>
 <script>
   window.__boot = function(){ if (window.__booted) return; window.__booted = true;
-    const files = ['core', 'brand', 'art', 'render3d', 'body3d', 'foot3d', 'stadium3d', 'net', 'pcf_data', 'pcf_match', 'pcf_play', 'pcf_ui'];
-    (function load(i){ if (i >= files.length) return; const s = document.createElement('script'); s.src = files[i] + '.js?v=1'; s.onload = () => load(i + 1); document.body.appendChild(s); })(0); };
+    const files = ['core', 'brand', 'art', 'render3d', 'body3d', 'foot3d', 'stadium3d', 'net', 'pcf_data', 'ss_shim', 'skills3d', 'team3d', 'pcf_match', 'pcf_play', 'pcf_team_net', 'pcf_ui'];
+    (function load(i){ if (i >= files.length) return; const s = document.createElement('script'); s.src = files[i] + '.js?v=2'; s.onload = () => load(i + 1); document.body.appendChild(s); })(0); };
   setTimeout(window.__boot, 8000);                     /* 3B kütüphanesi yüklenemezse menüler yine açılır */
 </script>
 <script type="module">
-  import('./three.module.min.js?v=1').then(T => { window.THREE = T; }).catch(() => {}).finally(() => window.__boot());
+  import('./three.module.min.js?v=2').then(T => { window.THREE = T; }).catch(() => {}).finally(() => window.__boot());
 </script>
 <script nomodule>window.__boot();</script>
 </body>

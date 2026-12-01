@@ -1,9 +1,9 @@
 // Profesyonel Çevrim İçi Futbol (PÇF)
 // Her yeni sürümde: CACHE adı + version.json + core.js içindeki VERSION + index.html ?v= birlikte değişir.
-const CACHE = 'pcf-v1';
-const V = '?v=1';
+const CACHE = 'pcf-v2';
+const V = '?v=2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './three.module.min.js' + V,
-  ...['core', 'brand', 'art', 'render3d', 'body3d', 'foot3d', 'stadium3d', 'net', 'pcf_data', 'pcf_match', 'pcf_play', 'pcf_ui'].map(f => './' + f + '.js' + V),
+  ...['core', 'brand', 'art', 'render3d', 'body3d', 'foot3d', 'stadium3d', 'net', 'pcf_data', 'ss_shim', 'skills3d', 'team3d', 'pcf_match', 'pcf_play', 'pcf_team_net', 'pcf_ui'].map(f => './' + f + '.js' + V),
   './menu.mp3', './futbol.mp3'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => fetch(f, { cache:'reload' }).then(r => r.ok && r.status === 200 && c.put(f, r)).catch(() => {})))));

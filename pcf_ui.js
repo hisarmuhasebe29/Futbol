@@ -6,7 +6,7 @@
    ========================================================= */
 function fs(){ try { const d = document.documentElement; if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => {});
   if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch(e){} }
-function button(c, b, s, o = {}){ const on = o.on, dis = o.dis; c.fillStyle = dis ? 'rgba(60,66,80,.85)' : o.bg || (on ? '#f2c230' : 'rgba(12,35,102,.92)'); rr(c, b.x, b.y, b.w, b.h, o.r || 12); c.fill();
+function uiBtn(c, b, s, o = {}){ const on = o.on, dis = o.dis; c.fillStyle = dis ? 'rgba(60,66,80,.85)' : o.bg || (on ? '#f2c230' : 'rgba(12,35,102,.92)'); rr(c, b.x, b.y, b.w, b.h, o.r || 12); c.fill();
   c.strokeStyle = on ? '#fff176' : 'rgba(255,255,255,.22)'; c.lineWidth = 2; c.stroke(); txt(c, s, b.x + b.w / 2, b.y + b.h / 2 + (o.size || 20) * .36, o.size || 20, dis ? '#aab' : on ? '#0c2366' : '#fff', 'center', 'bold', 0, b.w - 14); }
 const B_ = (x, y, w, h) => ({ x, y, w, h });
 const BACK = B_(16, 14, 110, 40);
@@ -39,24 +39,24 @@ function Welcome(){
     if (inB(bGo, tap) && prof().name){ SFX.ok(); cur = Editor(true); } };
   S.draw = c => { drawStadBg(c, 1 / 60); c.fillStyle = 'rgba(5,10,26,.72)'; c.fillRect(0, 0, W, H); drawLogo(c, 480, 140, 190);
     txt(c, 'Hoş geldin! Önce oyuncunu oluştur.', 480, 278, 22, '#fff', 'center', 'bold');
-    button(c, bName, prof().name ? '✏️  ' + prof().name : 'Adını yaz'); button(c, bGo, 'Devam ▶', { on:!!prof().name, dis:!prof().name }); };
+    uiBtn(c, bName, prof().name ? '✏️  ' + prof().name : 'Adını yaz'); uiBtn(c, bGo, 'Devam ▶', { on:!!prof().name, dis:!prof().name }); };
   return S;
 }
 /* ---------- ana menü ---------- */
 function Menu(){
   const S = { t:0, msg:'' }; showControls(null); CAMDRAG.on = false;
   try { crowdAmb(false); } catch(e){} try { if (SAVE.music !== 0) playMusic('menu'); } catch(e){}
-  const L = [['online', '🌐  ÇEVRİM İÇİ MAÇ'], ['quick', '🤖  BOTLARA KARŞI'], ['train', '🎯  ANTRENMAN'], ['edit', '👕  OYUNCUM'], ['prof', '🏆  PROFİL / RÜTBE'], ['set', '⚙️  AYARLAR']];
-  const bs = L.map((l, i) => [l[0], B_(560, 70 + i * 66, 360, 54), l[1]]);
+  const L = [['online', '🌐  ÇEVRİM İÇİ MAÇ'], ['quick', '🤖  BOTLARA KARŞI'], ['team', '👥  TAKIM MAÇI (11\'e 11)'], ['train', '🎯  ANTRENMAN'], ['edit', '👕  OYUNCUM'], ['prof', '🏆  PROFİL / RÜTBE'], ['set', '⚙️  AYARLAR']];
+  const bs = L.map((l, i) => [l[0], B_(560, 34 + i * 62, 360, 52), l[1]]);
   S.update = dt => { S.t += dt; if (!tap) return;
     for (const [k, b] of bs) if (inB(b, tap)){ SFX.click();
-      if (k === 'online') cur = OnlineMenu(); else if (k === 'quick') cur = QuickSetup(); else if (k === 'train') startTraining();
+      if (k === 'online') cur = OnlineMenu(); else if (k === 'quick') cur = QuickSetup(); else if (k === 'train') cur = SkillMenu(); else if (k === 'team') cur = TeamSetup();
       else if (k === 'edit') cur = Editor(); else if (k === 'prof') cur = Profile(); else if (k === 'set') cur = Settings(); } };
   S.draw = c => { drawStadBg(c, 1 / 60); c.fillStyle = 'rgba(5,10,26,.45)'; c.fillRect(0, 0, W, H);
     const g = c.createLinearGradient(0, 0, 520, 0); g.addColorStop(0, 'rgba(5,10,26,.85)'); g.addColorStop(1, 'rgba(5,10,26,0)'); c.fillStyle = g; c.fillRect(0, 0, 520, H);
     drawLogo(c, 250, 200, 280); txt(c, 'PROFESYONEL ÇEVRİM İÇİ FUTBOL', 250, 372, 20, '#fff', 'center', 'italic 900', 4);
     const P = prof(), R = rankOf(P.pts); rankBadge(c, 150, 440, R, 40); txt(c, P.name, 196, 436, 20, '#fff', 'left', 'bold', 3); txt(c, R.name + ' · ' + P.pts + ' puan · Seviye ' + levelOf(P.xp), 196, 460, 15, R.col, 'left', 'bold', 3);
-    for (const [k, b, s] of bs) button(c, b, s, { size:21 });
+    for (const [k, b, s] of bs) uiBtn(c, b, s, { size:21 });
     txt(c, 'Para ile satın alma yok — her şey oynayarak kazanılır', 740, 500, 12, 'rgba(255,255,255,.6)', 'center');
     if (S.msg) pill(c, S.msg, 480, 520, 16, 'rgba(180,30,30,.9)', '#fff');
     if (UPDATE_MSG) pill(c, UPDATE_MSG, 480, 30, 15, 'rgba(0,0,0,.7)', '#f2c230');
@@ -78,16 +78,42 @@ function QuickSetup(){
     if (inB(bGk, tap)){ S.gk = !S.gk; SFX.click(); }
     if (inB(bGo, tap)){ SAVE.qn = S.n; SAVE.qdur = S.dur; persist(); SFX.whistle(); const P = prof();
       cur = MatchScreen({ n:S.n, dur:S.dur, diff:SAVE.diff, net:'off', myId:'me', seed:(Math.random() * 1e6) | 0, bots:true, list:[{ id:'me', name:myName(), team:0, gk:S.gk, prof:P, pts:P.pts }] }); } };
-  S.draw = c => { drawStadBg(c, 1 / 60); c.fillStyle = 'rgba(5,10,26,.78)'; c.fillRect(0, 0, W, H); button(c, BACK, '◀ Geri', { size:17 });
+  S.draw = c => { drawStadBg(c, 1 / 60); c.fillStyle = 'rgba(5,10,26,.78)'; c.fillRect(0, 0, W, H); uiBtn(c, BACK, '◀ Geri', { size:17 });
     txt(c, 'BOTLARA KARŞI MAÇ', 480, 60, 32, '#f2c230', 'center', 'italic 900', 4);
-    txt(c, 'Takım boyutu (kaleciler bot)', 480, 128, 16, '#fff', 'center'); for (const [n, b] of bN) button(c, b, n + "'e " + n, { on:S.n === n });
-    txt(c, 'Süre', 480, 228, 16, '#fff', 'center'); for (const [d, b, s] of bD) button(c, b, s, { on:S.dur === d });
-    txt(c, 'Bot zorluğu', 480, 328, 16, '#fff', 'center'); for (const [d, b, s] of bF) button(c, b, s, { on:(SAVE.diff != null ? SAVE.diff : 1) === d });
-    button(c, bGk, S.gk ? '🧤 Kaleci olacağım' : '⚽ Saha oyuncusu', { on:S.gk }); button(c, bGo, 'MAÇA BAŞLA ▶', { bg:'#1f9d55' });
+    txt(c, 'Takım boyutu (kaleciler bot)', 480, 128, 16, '#fff', 'center'); for (const [n, b] of bN) uiBtn(c, b, n + "'e " + n, { on:S.n === n });
+    txt(c, 'Süre', 480, 228, 16, '#fff', 'center'); for (const [d, b, s] of bD) uiBtn(c, b, s, { on:S.dur === d });
+    txt(c, 'Bot zorluğu', 480, 328, 16, '#fff', 'center'); for (const [d, b, s] of bF) uiBtn(c, b, s, { on:(SAVE.diff != null ? SAVE.diff : 1) === d });
+    uiBtn(c, bGk, S.gk ? '🧤 Kaleci olacağım' : '⚽ Saha oyuncusu', { on:S.gk }); uiBtn(c, bGo, 'MAÇA BAŞLA ▶', { bg:'#1f9d55' });
     txt(c, 'Bot maçları puanın yarısını verir', 480, 500, 13, 'rgba(255,255,255,.6)', 'center'); };
   return S;
 }
-function startTraining(){ const P = prof(); cur = MatchScreen({ n:1, dur:9999, diff:SAVE.diff, net:'off', myId:'me', train:true, seed:7, list:[{ id:'me', name:myName(), team:0, gk:false, prof:P, pts:P.pts }] }); cur.M.state = 'play'; cur.M.texts.push({ s:'ANTRENMAN — şut, pas ve kafa çalış', t:0, col:'#f2c230' }); }
+function TeamSetup(){
+  showControls(null); try { crowdAmb(false); } catch(e){}
+  const S = { dur:SAVE.tdur != null ? SAVE.tdur : 1 }, DUR = [[3, 150], [5, 260], [8, 420]];
+  const bD = DUR.map((d, i) => [i, B_(250 + i * 160, 150, 140, 56), d[0] + ' dk']), bCam = B_(250, 236, 220, 48), bCtl = B_(490, 236, 220, 48), bBot = B_(250, 330, 220, 62), bOn = B_(490, 330, 220, 62);
+  S.update = () => { if (!tap) return; if (inB(BACK, tap)){ cur = Menu(); return; }
+    for (const [i, b] of bD) if (inB(b, tap)){ S.dur = i; SAVE.tdur = i; persist(); SFX.click(); }
+    if (inB(bCam, tap)){ SAVE.tcam = nextCam(SAVE.tcam || 'yayin'); persist(); SFX.click(); }
+    if (inB(bCtl, tap)){ SAVE.ctl = SAVE.ctl === 'solo' ? 'team' : 'solo'; persist(); SFX.click(); }
+    if (inB(bBot, tap)){ SFX.whistle(); startTeamMatch({ time:DUR[S.dur][1] }); }
+    if (inB(bOn, tap)){ SFX.click(); cur = TeamOnlineMenu(S.dur); } };
+  S.draw = c => { drawStadBg(c, 1 / 60); c.fillStyle = 'rgba(5,10,26,.8)'; c.fillRect(0, 0, W, H); uiBtn(c, BACK, '◀ Geri', { size:17 });
+    txt(c, 'TAKIM MAÇI · 11\'E 11', 480, 70, 32, '#f2c230', 'center', 'italic 900', 4);
+    txt(c, 'Bütün takımı sen yönetirsin: topa en yakın oyuncuya geçersin. Pas, ara pas, orta, şut, çalım, baskı, kayarak müdahale.', 480, 108, 14, '#fff', 'center', 'normal', 0, 820);
+    for (const [i, b, l] of bD) uiBtn(c, b, l, { on:S.dur === i });
+    uiBtn(c, bCam, '📹 Kamera: ' + camName(SAVE.tcam || 'yayin'), { size:15 }); uiBtn(c, bCtl, SAVE.ctl === 'solo' ? '👤 Sadece ben oynarım' : '👥 Takımı yönetirim', { size:15 });
+    uiBtn(c, bBot, '🤖 BOTLARA KARŞI', { bg:'#1f9d55', size:19 }); uiBtn(c, bOn, '🌐 ARKADAŞA KARŞI', { size:19 });
+    txt(c, 'Arkadaşa karşı: iki telefon, oda kodu ile · biri lacivert, biri turuncu takımı yönetir', 480, 430, 13, 'rgba(255,255,255,.7)', 'center');
+    txt(c, 'Zorluk: ' + DIFF().name + ' · Galibiyet +60 XP, beraberlik +25 XP', 480, 456, 13, 'rgba(255,255,255,.6)', 'center'); };
+  return S;
+}
+function startTeamMatch(o){ stats = newStats(); cur = Match3D(Object.assign({ cam:SAVE.tcam || 'yayin', free:true, time:260, startMin:0, need:0, teams:['LAC', 'TUR'], obj:'Takım maçı', defs:[],
+  onEnd:M => { teamRecord(M, false); return Menu(); } }, o)); }
+function teamRecord(M, online){ const P = prof(), r = M.score[0] - M.score[1], my = online === 'guest' ? -r : r, w = Math.sign(my), d = Math.round((w > 0 ? 14 : w === 0 ? 4 : -8) * (online ? 1 : .5));
+  P.pts = Math.max(0, P.pts + d); P.games++; if (w > 0) P.wins++; else if (w < 0) P.losses++; else P.draws++;
+  const sc = online === 'guest' ? M.score[1] + '-' + M.score[0] : M.score[0] + '-' + M.score[1];
+  P.hist = (P.hist || []).concat([{ r:w, s:sc, m:online ? 'Takım maçı (çevrim içi)' : 'Takım maçı (bot)', rt:6 + w, d }]).slice(-20); persist(); }
+function startTraining(){ const P = prof(); cur = MatchScreen({ n:1, dur:9999, diff:SAVE.diff, net:'off', myId:'me', train:true, seed:7, list:[{ id:'me', name:myName(), team:0, gk:false, prof:P, pts:P.pts }] }); cur.M.state = 'play'; cur.M.texts.push({ s:'SERBEST ANTRENMAN — şut, pas ve kafa çalış', t:0, col:'#f2c230' }); cur.M.trainBack = true; }
 
 /* ---------- oyuncum: karakter ---------- */
 function Editor(first){
@@ -120,13 +146,13 @@ function Editor(first){
     if (typeof THREE !== 'undefined' && f3Begin(G, 1 / 60)){ R3.charW('edit', lookFrom(P, 0, P.pos === 'GK', P.num, P.name), getPose({ animT:S.t, pose:'stand' }), 0, 0, 0, S.yaw, 1, 'happy', false, null, {}); }
     else { c.fillStyle = '#0b1530'; c.fillRect(0, 0, W, H); }
     const g = c.createLinearGradient(520, 0, 960, 0); g.addColorStop(0, 'rgba(5,10,26,0)'); g.addColorStop(.15, 'rgba(5,10,26,.88)'); c.fillStyle = g; c.fillRect(520, 0, 440, H);
-    if (!first) button(c, BACK, '◀ Geri', { size:17 });
+    if (!first) uiBtn(c, BACK, '◀ Geri', { size:17 });
     txt(c, 'OYUNCUM', 750, 40, 26, '#f2c230', 'center', 'italic 900', 3);
     rows.forEach((r, i) => { const b = rowB(i); c.fillStyle = 'rgba(255,255,255,.08)'; rr(c, b.x, b.y, b.w, b.h, 8); c.fill();
       txt(c, '◀', b.x + 18, b.y + 24, 18, '#f2c230', 'center', 'bold'); txt(c, '▶', b.x + b.w - 18, b.y + 24, 18, '#f2c230', 'center', 'bold');
       txt(c, r[0], b.x + 40, b.y + 23, 15, 'rgba(255,255,255,.75)', 'left', 'bold'); if (r[3]){ c.beginPath(); c.arc(b.x + b.w - 56, b.y + 17, 10, 0, 7); c.fillStyle = r[3](); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); if (r[1]() !== '●') txt(c, String(r[1]()), b.x + b.w - 74, b.y + 23, 16, '#fff', 'right', 'bold', 0, 130); }
       else txt(c, String(r[1]()), b.x + b.w - 44, b.y + 23, 16, '#fff', 'right', 'bold', 0, 170); });
-    button(c, bDone, first ? 'KAYDET VE BAŞLA ▶' : 'KAYDET', { bg:'#1f9d55', size:18 });
+    uiBtn(c, bDone, first ? 'KAYDET VE BAŞLA ▶' : 'KAYDET', { bg:'#1f9d55', size:18 });
     txt(c, 'Seviye ' + lv + ' · yeni görünümler seviye atladıkça açılır', 280, 520, 13, 'rgba(255,255,255,.75)', 'center', 'bold', 3);
     txt(c, 'Döndürmek için karaktere dokun', 280, 498, 12, 'rgba(255,255,255,.5)', 'center');
     if (S.msgT > 0) pill(c, S.msg, 280, 60, 16, 'rgba(0,0,0,.75)', '#f2c230'); };
@@ -136,7 +162,7 @@ function Editor(first){
 function Profile(){
   const S = {}, P = prof();
   S.update = () => { if (tap && inB(BACK, tap)){ cur = Menu(); } };
-  S.draw = c => { drawStadBg(c, 1 / 60, .02); c.fillStyle = 'rgba(5,10,26,.82)'; c.fillRect(0, 0, W, H); button(c, BACK, '◀ Geri', { size:17 });
+  S.draw = c => { drawStadBg(c, 1 / 60, .02); c.fillStyle = 'rgba(5,10,26,.82)'; c.fillRect(0, 0, W, H); uiBtn(c, BACK, '◀ Geri', { size:17 });
     const R = rankOf(P.pts), lv = levelOf(P.xp);
     rankBadge(c, 140, 140, R, 110); txt(c, R.name.toUpperCase(), 140, 236, 28, R.col, 'center', 'italic 900', 4); txt(c, P.pts + ' puan', 140, 262, 18, '#fff', 'center', 'bold');
     if (R.next){ c.fillStyle = 'rgba(255,255,255,.15)'; rr(c, 40, 278, 200, 12, 6); c.fill(); c.fillStyle = R.col; rr(c, 40, 278, 200 * R.prog, 12, 6); c.fill(); txt(c, 'Sonraki rütbe: ' + R.next, 140, 308, 13, 'rgba(255,255,255,.7)', 'center'); }
@@ -161,7 +187,7 @@ function Settings(){
     ['Güncelleme', () => 'Kontrol et', () => { UPDATE_MSG = 'Kontrol ediliyor…'; checkVersion(true); }],
   ], rb = i => B_(260, 90 + i * 62, 440, 50);
   S.update = () => { if (!tap) return; if (inB(BACK, tap)){ persist(); cur = Menu(); return; } rows.forEach((r, i) => { if (inB(rb(i), tap)){ r[2](); persist(); SFX.click(); } }); };
-  S.draw = c => { drawStadBg(c, 1 / 60, .02); c.fillStyle = 'rgba(5,10,26,.82)'; c.fillRect(0, 0, W, H); button(c, BACK, '◀ Geri', { size:17 });
+  S.draw = c => { drawStadBg(c, 1 / 60, .02); c.fillStyle = 'rgba(5,10,26,.82)'; c.fillRect(0, 0, W, H); uiBtn(c, BACK, '◀ Geri', { size:17 });
     txt(c, 'AYARLAR', 480, 60, 30, '#f2c230', 'center', 'italic 900', 3);
     rows.forEach((r, i) => { const b = rb(i); c.fillStyle = 'rgba(255,255,255,.08)'; rr(c, b.x, b.y, b.w, b.h, 10); c.fill(); txt(c, r[0], b.x + 16, b.y + 32, 18, '#fff', 'left', 'bold'); txt(c, r[1](), b.x + b.w - 16, b.y + 32, 18, '#f2c230', 'right', 'bold'); });
     txt(c, 'Kontroller: sol joystik koş · ekranın sağını kaydır = kamera/nişan · ŞUT/PAS basılı tut = güç · bırakırken joystik sağ/sol = falso', 480, 500, 12, 'rgba(255,255,255,.7)', 'center', 'normal', 0, 900);
@@ -180,9 +206,9 @@ function OnlineMenu(){
   S.update = () => { if (!tap) return; if (inB(BACK, tap)){ cur = Menu(); return; }
     if (inB(bHost, tap)){ SFX.click(); onlineHost(); }
     if (inB(bJoin, tap)){ SFX.click(); const code = askText('Oda kodunu yaz (4 harf):', '', 6); if (code) onlineJoin(code.toUpperCase()); } };
-  S.draw = c => { drawStadBg(c, 1 / 60); c.fillStyle = 'rgba(5,10,26,.78)'; c.fillRect(0, 0, W, H); button(c, BACK, '◀ Geri', { size:17 });
+  S.draw = c => { drawStadBg(c, 1 / 60); c.fillStyle = 'rgba(5,10,26,.78)'; c.fillRect(0, 0, W, H); uiBtn(c, BACK, '◀ Geri', { size:17 });
     txt(c, 'ÇEVRİM İÇİ MAÇ', 480, 90, 34, '#f2c230', 'center', 'italic 900', 4);
-    button(c, bHost, '➕  ODA KUR', { size:24, bg:'#1f9d55' }); button(c, bJoin, '🔑  ODAYA KATIL (kod ile)', { size:22 });
+    uiBtn(c, bHost, '➕  ODA KUR', { size:24, bg:'#1f9d55' }); uiBtn(c, bJoin, '🔑  ODAYA KATIL (kod ile)', { size:22 });
     txt(c, 'Odayı kuran telefon maçı yönetir. Arkadaşların oda kodunu yazarak katılır.', 480, 380, 15, 'rgba(255,255,255,.8)', 'center');
     txt(c, 'En fazla 4\'e 4 · boş yerleri botlar doldurur · internet hızına göre küçük gecikme olabilir', 480, 406, 13, 'rgba(255,255,255,.6)', 'center'); };
   return S;
@@ -240,22 +266,22 @@ function Lobby(){
       for (const [d, b] of bD) if (inB(b, tap)){ ON.dur = d; SFX.click(); hostAnnounce(); }
       if (inB(bStart, tap)){ const m = { t:'start', list:ON.list, n:ON.n, dur:ON.dur, seed:(Math.random() * 1e6) | 0 }; netSend(Object.assign({}, m), { rel:true }); SFX.whistle(); startOnline(m, 'host'); }
     } };
-  S.draw = c => { drawStadBg(c, 1 / 60, .03); c.fillStyle = 'rgba(5,10,26,.82)'; c.fillRect(0, 0, W, H); button(c, BACK, '◀ Çık', { size:17 });
+  S.draw = c => { drawStadBg(c, 1 / 60, .03); c.fillStyle = 'rgba(5,10,26,.82)'; c.fillRect(0, 0, W, H); uiBtn(c, BACK, '◀ Çık', { size:17 });
     c.fillStyle = 'rgba(255,255,255,.08)'; rr(c, bCode.x, bCode.y, bCode.w, bCode.h, 14); c.fill();
     txt(c, 'ODA KODU', bCode.x + bCode.w / 2, bCode.y + 30, 16, 'rgba(255,255,255,.75)', 'center', 'bold'); txt(c, ON.code, bCode.x + bCode.w / 2, bCode.y + 92, 58, '#f2c230', 'center', '900', 0);
     txt(c, ON.role === 'host' ? 'Bu kodu arkadaşlarına söyle' : (ON.gotLobby ? 'Odadasın — oda sahibi başlatınca maç başlar' : ON.status), bCode.x + bCode.w / 2, bCode.y + 140, 13, '#fff', 'center', 'normal', 0, 320);
     txt(c, 'Bağlantı: ' + (NET.okN ? '🟢 ' + NET.okN + ' sunucu' : '🟡 bağlanıyor…'), bCode.x + 10, bCode.y + 170, 13, '#fff');
     /* ayarlar (oda sahibi değiştirir) */
-    txt(c, 'Takım boyutu', 520, 84, 14, '#fff'); for (const [n, b] of bN) button(c, b, n + "'e " + n, { on:ON.n === n, size:15, dis:ON.role !== 'host' && ON.n !== n });
-    txt(c, 'Süre', 520, 142, 14, '#fff'); for (const [d, b, s] of bD) button(c, b, s, { on:ON.dur === d, size:15, dis:ON.role !== 'host' && ON.dur !== d });
+    txt(c, 'Takım boyutu', 520, 84, 14, '#fff'); for (const [n, b] of bN) uiBtn(c, b, n + "'e " + n, { on:ON.n === n, size:15, dis:ON.role !== 'host' && ON.n !== n });
+    txt(c, 'Süre', 520, 142, 14, '#fff'); for (const [d, b, s] of bD) uiBtn(c, b, s, { on:ON.dur === d, size:15, dis:ON.role !== 'host' && ON.dur !== d });
     /* takımlar */
     for (let t = 0; t < 2; t++){ const x0 = 380 + t * 290, y0 = 210; c.fillStyle = KITS[t].col; rr(c, x0, y0, 270, 30, 8); c.fill(); txt(c, KITS[t].name + ' (' + ON.list.filter(q => q.team === t).length + ')', x0 + 135, y0 + 22, 16, '#fff', 'center', '900');
       ON.list.filter(q => q.team === t).forEach((q, i) => { const y = y0 + 52 + i * 34, R = rankOf(q.pts || 0); c.fillStyle = q.id === NET.id ? 'rgba(242,194,48,.22)' : 'rgba(255,255,255,.07)'; rr(c, x0, y - 22, 270, 30, 6); c.fill();
         rankBadge(c, x0 + 16, y - 7, R, 18); txt(c, (q.gk ? '🧤 ' : '') + q.name + (q.id === ON.hostId ? ' 👑' : ''), x0 + 32, y, 15, '#fff', 'left', 'bold', 0, 160); txt(c, R.name + ' ' + (q.pts || 0), x0 + 262, y, 12, R.col, 'right', 'bold'); });
       const empty = ON.n + 1 - ON.list.filter(q => q.team === t).length; if (empty > 0) txt(c, '+' + empty + ' boş yer (bot)', x0 + 135, y0 + 52 + ON.list.filter(q => q.team === t).length * 34, 13, 'rgba(255,255,255,.5)', 'center'); }
     const me = ON.list.find(q => q.id === NET.id);
-    if (me){ button(c, bTeam, '⇄ Takım değiştir', { size:16 }); button(c, bGk, me.gk ? '⚽ Saha oyuncusu ol' : '🧤 Kaleci ol', { size:16, on:me.gk }); }
-    if (ON.role === 'host') button(c, bStart, 'MAÇI BAŞLAT ▶', { bg:'#1f9d55', size:19 });
+    if (me){ uiBtn(c, bTeam, '⇄ Takım değiştir', { size:16 }); uiBtn(c, bGk, me.gk ? '⚽ Saha oyuncusu ol' : '🧤 Kaleci ol', { size:16, on:me.gk }); }
+    if (ON.role === 'host') uiBtn(c, bStart, 'MAÇI BAŞLAT ▶', { bg:'#1f9d55', size:19 });
     if (ON.status && ON.role === 'client' && ON.gotLobby) pill(c, ON.status, 480, 520, 15, 'rgba(180,30,30,.9)', '#fff'); };
   return S;
 }
@@ -313,7 +339,7 @@ function Results(R){
     if (R.my){ const P = prof(), Rk = rankOf(P.pts); c.fillStyle = 'rgba(255,255,255,.08)'; rr(c, 800, 280, 140, 190, 12); c.fill();
       rankBadge(c, 870, 316, Rk, 40); txt(c, Rk.name, 870, 360, 16, Rk.col, 'center', 'bold'); txt(c, (R.my.d >= 0 ? '+' : '') + R.my.d + ' puan', 870, 386, 18, R.my.d >= 0 ? '#7dff9a' : '#ff8a8a', 'center', 'bold');
       txt(c, P.pts + ' toplam', 870, 408, 13, '#fff', 'center'); txt(c, '+' + R.my.xp + ' XP', 870, 432, 14, '#f2c230', 'center', 'bold'); if (R.my.lvUp) txt(c, 'SEVİYE ATLADIN!', 870, 456, 13, '#7dff9a', 'center', 'bold'); }
-    button(c, bTab[0], '📊 İstatistikler', { on:S.tab === 0, size:16 }); button(c, bTab[1], '🏆 Sıralama', { on:S.tab === 1, size:16 }); button(c, bOk, 'TAMAM', { bg:'#1f9d55' }); };
+    uiBtn(c, bTab[0], '📊 İstatistikler', { on:S.tab === 0, size:16 }); uiBtn(c, bTab[1], '🏆 Sıralama', { on:S.tab === 1, size:16 }); uiBtn(c, bOk, 'TAMAM', { bg:'#1f9d55' }); };
   return S;
 }
 

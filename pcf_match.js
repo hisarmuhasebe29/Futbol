@@ -15,7 +15,7 @@ const DIFF_BOT = [{ react:.42, acc:.62, spd:.9, tackle:.4, gk:.55 }, { react:.3,
 const SPD_RUN = 6.1, SPD_SPR = 8.1, REACH = 1.05;
 const vlen = (x, z) => Math.hypot(x, z);
 const fwd = y => [Math.cos(y), -Math.sin(y)];
-MODES.pcf = { shoot:['H', '⚽'], pass:['I', '➡️'], jump:['J', '⬆'], tackle:['K', '🦶'], dash:['L', '💨'] };
+MODES.pcf = { shoot:['H', '⚽'], pass:['I', '➡️'], thru:['J', '⤴️'], lob:['K', '🌙'], dash:['L', '💨'] };
 MODES.pcfgk = { shoot:['H', '⚽'], pass:['I', '➡️'], jump:['J', '🧤'], tackle:['K', '🦶'], dash:['L', '💨'] };
 
 /* ---------- maç kurulumu ----------
@@ -126,7 +126,8 @@ function goalScored(M, team){
 function doKick(M, p, R){
   const B = M.B, pw = clamp(R.power, 0, 1), f = fwd(R.yaw);
   let speed, vy;
-  if (R.kind === 'pass'){ speed = 5 + pw * 17; vy = Math.max(0, R.pitch) * speed * .55; }
+  if (R.kind === 'lob'){ const D = clamp(R.dist || 20, 6, 55), T = .7 + D / 24, k = .907; speed = D * k / (1 - Math.exp(-k * T)); vy = 9.8 * T / 2 * 1.08; }   /* havada sürtünmeyi hesaba katar */
+  else if (R.kind === 'pass'){ speed = 5 + pw * 17; vy = Math.max(0, R.pitch) * speed * .55; }
   else { speed = 9 + pw * 23; const ang = clamp(R.pitch * 1.15 + pw * .05 + .03, -.05, .85); vy = Math.sin(ang) * speed; speed *= Math.cos(ang); }
   if (!p.human){ const err = (1 - DIFF_BOT[M.def.diff != null ? M.def.diff : SAVE.diff || 1].acc) * .09 * (R.kind === 'pass' ? .6 : 1); const a = R.yaw + rand(-1, 1) * err; f[0] = Math.cos(a); f[1] = -Math.sin(a); }
   B.holder = null; B.vx = f[0] * speed + p.vx * .25; B.vz = f[1] * speed + p.vz * .25; B.vy = vy; B.y = Math.max(B.y, BR + .01); B.spin = (R.curl || 0) * (R.kind === 'pass' ? .4 : 1.1);
@@ -165,7 +166,8 @@ function playerStep(M, p, dt){
     for (const q of M.P) if (q.team !== p.team && q.stun <= 0 && !q.gk && vlen(q.x - p.x, q.z - p.z) < .9){ q.stun = .9; q.vx += f[0] * 2; q.vz += f[1] * 2; } }
   else {
     const m = Math.min(1, vlen(inp.mx, inp.mz)), spr = inp.sp && p.sta > .06 && m > .3, bd = p.human ? 1 : DIFF_BOT[M.def.diff != null ? M.def.diff : SAVE.diff || 1].spd;
-    const max = (spr ? SPD_SPR : SPD_RUN) * bd * (p.gk ? .96 : 1) * (p.charge > 0 ? .8 : 1), tx = m > .05 ? inp.mx / (m || 1) * max * m : 0, tz = m > .05 ? inp.mz / (m || 1) * max * m : 0;
+    if (p.burstT > 0) p.burstT -= dt; if (p.burstCd > 0) p.burstCd -= dt;
+  const max = (spr ? SPD_SPR : SPD_RUN) * (p.burstT > 0 ? 1.4 : 1) * bd * (p.gk ? .96 : 1) * (p.charge > 0 ? .8 : 1), tx = m > .05 ? inp.mx / (m || 1) * max * m : 0, tz = m > .05 ? inp.mz / (m || 1) * max * m : 0;
     const acc = (m > .05 ? 20 : 26) * dt; const dvx = tx - p.vx, dvz = tz - p.vz, dl = vlen(dvx, dvz); if (dl > acc){ p.vx += dvx / dl * acc; p.vz += dvz / dl * acc; } else { p.vx = tx; p.vz = tz; }
     p.sta = clamp(p.sta + (spr ? -.2 : .11) * dt, 0, 1);
     if (p.charge > 0 && p.human && p.aimYaw != null) p.yaw = angLerp(p.yaw, p.aimYaw, Math.min(1, dt * 14));
