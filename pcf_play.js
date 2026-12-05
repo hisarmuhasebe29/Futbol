@@ -81,7 +81,7 @@ function MatchScreen(def){
         ev.push({ k:'kick', kind:kind === 1 ? 'shot' : 'pass', to:kind === 2 && tm ? M.P.indexOf(tm.q) : -1, power:pw, yaw, pitch:kind === 2 ? Math.max(0, pitch - .05) * .8 : pitch, curl:clamp(ix, -1, 1) * pw });
         me.chKind = 0; me.charge = 0; }
     }
-    if (took('jump')){ if (me.gk && Math.abs(ix) > .35){ const dz = clamp(mz * 1.3, -1, 1); ev.push({ k:'dive', dz:Math.abs(dz) > .2 ? dz : Math.sign(mz || ix), dx:mx * .4 }); } else ev.push({ k:'jump' }); }
+    if (took('jump')){ if (me.gk && Math.abs(ix) > .35){ const dz = clamp(mz * 1.3, -1, 1); ev.push({ k:'dive', dz:Math.abs(dz) > .2 ? dz : Math.sign(mz || ix), dx:mx * .4 }); } else if (me.gk) ev.push({ k:'jump' }); }
     if (me.gk && took('tackle')) ev.push({ k:'slide', yaw:vlen(mx, mz) > .3 ? yawTo(mx, mz) : me.yaw });
     return { mx, mz, sp:keys.dash ? 1 : 0, ay:free ? null : c.yaw, ap:c.pitch, ev };
   }

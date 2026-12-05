@@ -3,7 +3,7 @@
    SON ŞAMPİYON — ARAÇ   ·   core.js
    ekran · yardımcılar · kayıt · ses · müzik · dublaj · kontroller
    ========================================================= */
-const VERSION = 'v.3';
+const VERSION = 'v.4';
 const W = 960, H = 540, GROUND = 470;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let scale = 1, dpr = 1, paused = false;
@@ -528,7 +528,7 @@ function unlockSpeech(){ try { if (window.speechSynthesis){ const u = new Speech
 /* =========================================================
    KONTROLLER — solda joystick, sağda duruma göre tuşlar
    ========================================================= */
-const keys = { left:0, right:0, up:0, down:0, jump:0, punch:0, kick:0, block:0, slide:0, grab:0, super:0, swap:0, shoot:0, dash:0, tackle:0, pass:0, thru:0, lob:0 };
+/* v.4 */ const keys = { left:0, right:0, up:0, down:0, jump:0, punch:0, kick:0, block:0, slide:0, grab:0, super:0, swap:0, shoot:0, dash:0, tackle:0, pass:0, thru:0, lob:0 };
 const JOY = { x:0, y:0, active:false };
 const pressedAt = {};
 let gameTime = 0, tap = null, anyPress = false;
@@ -546,18 +546,21 @@ const joyEl = document.getElementById('joy'), knobEl = document.getElementById('
 let joyId = null;
 function joySet(dx, dy){
   JOY.x = dx; JOY.y = dy;
-  knobEl.style.transform = 'translate(' + (dx * 34) + '%,' + (dy * 34) + '%)';
   press('left', dx < -.35); press('right', dx > .35);
   const up = dy < -.55, dn = dy > .55;
   if (!JOY.noJump){ if (up && !keys.up) press('jump', 1); else if (!up) press('jump', 0); }
   press('up', up); press('down', dn);
 }
+/* v.4: orta daire parmağı gecikmesiz, birebir takip eder; analogun dışına taşabilir (en çok 1,4 yarıçap).
+   Tam hız yarıçapın %55'inde: kısa itişte oyuncu hemen tam hıza çıkar. */
 function joyMove(e){ const r = joyEl.getBoundingClientRect(); const R = Math.max(r.width, r.height) / 2;
   const [cx, cy] = toLocal(r.left + r.width / 2, r.top + r.height / 2), [px, py] = toLocal(e.clientX, e.clientY);
-  let dx = (px - cx) / (R * .8), dy = (py - cy) / (R * .8); const m = Math.hypot(dx, dy); if (m > 1){ dx /= m; dy /= m; } joySet(dx, dy); }
+  let ox = (px - cx) / R, oy = (py - cy) / R; const om = Math.hypot(ox, oy); if (om > 1.4){ ox *= 1.4 / om; oy *= 1.4 / om; }
+  knobEl.style.transform = 'translate(' + (ox * 125) + '%,' + (oy * 125) + '%)';
+  let dx = ox / .55, dy = oy / .55; const m = Math.hypot(dx, dy); if (m > 1){ dx /= m; dy /= m; } joySet(dx, dy); }
 joyEl.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); joyId = e.pointerId; try { joyEl.setPointerCapture(joyId); } catch(_){} JOY.active = true; joyEl.classList.add('on'); joyMove(e); });
 joyEl.addEventListener('pointermove', e => { if (e.pointerId === joyId){ e.preventDefault(); joyMove(e); } });
-const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; JOY.active = false; joyEl.classList.remove('on'); joySet(0, 0); };
+const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; JOY.active = false; joyEl.classList.remove('on'); joySet(0, 0); knobEl.style.transform = ''; };
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
 
 cv.addEventListener('pointerdown', e => { audioInit(); tap = evXY(e); });
@@ -598,7 +601,7 @@ const UI = document.getElementById('ui');
 function showControls(mode, opt = {}){
   document.querySelectorAll('.btn.cd').forEach(b => b.classList.remove('cd'));
   UI.style.display = mode ? 'block' : 'none';
-  for (const k in keys) keys[k] = 0; JOY.x = JOY.y = 0; knobEl.style.transform = ''; JOY.noJump = mode === 'fight3';
+  for (const k in keys) keys[k] = 0; JOY.x = JOY.y = 0; knobEl.style.transform = ''; JOY.noJump = true;   /* v.4: analogu ileri itmek zıplatmaz */
   if (!mode) return;
   const M = MODES[mode];
   document.querySelectorAll('.btn').forEach(b => {

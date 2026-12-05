@@ -62,7 +62,7 @@ function placeKick(M, team){
 function evt(M, e){ e.id = ++M.evId; e.at = M.t; M.events.push(e); if (M.events.length > 40) M.events.shift(); onEvt(M, e); }
 /* olaylar (ses, yazı) — ev sahibinde ve ağdan gelince istemcide aynı şekilde çalışır */
 function onEvt(M, e){
-  if (e.k === 'kick') (e.pw > .62 ? SFX.ballKick : SFX.pass)();
+  if (e.k === 'kick') (e.pw > .62 ? SFX.ballKick : SFX.pass)(e.pw);
   else if (e.k === 'head') SFX.header();
   else if (e.k === 'post'){ SFX.post(); vib([30, 20, 30]); }
   else if (e.k === 'save'){ SFX.gloveCatch(); M.texts.push({ s:e.c ? 'TUTTU!' : 'KURTARIŞ!', t:0, col:'#7dff9a' }); }
